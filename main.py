@@ -7,6 +7,14 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, classification_report
 
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.model_selection import RandomizedSearchCV, StratifiedKFold
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder
+
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 from sklearn.metrics import roc_curve, auc, RocCurveDisplay
@@ -102,10 +110,10 @@ y_proba_rf = rf.predict_proba(X_test)
 
 #evaluation
 print("Logistic Regression Accuracy:", accuracy_score(y_test, y_pred_lr))
-print(classification_report(y_test, y_pred_lr))
+print(classification_report(y_test, y_pred_lr, zero_division=0))
 
 print("Random Forest Accuracy:", accuracy_score(y_test, y_pred_rf))
-print(classification_report(y_test, y_pred_rf))
+print(classification_report(y_test, y_pred_rf, zero_division=0))
 
 
 os.makedirs("outputs/ds1", exist_ok=True)
@@ -198,10 +206,10 @@ print("Mean accuracy:", scores.mean())
 
 #evaluation
 print("Logistic Regression Accuracy:", accuracy_score(y2_test, y2_pred_lr))
-print(classification_report(y2_test, y2_pred_lr))
+print(classification_report(y2_test, y2_pred_lr, zero_division=0))
 
 print("Random Forest Accuracy:", accuracy_score(y2_test, y2_pred_rf))
-print(classification_report(y2_test, y2_pred_rf))
+print(classification_report(y2_test, y2_pred_rf, zero_division=0))
 
 
 # ===== CREATE FOLDER =====
@@ -265,8 +273,9 @@ df3 = pd.read_csv("data/mental_health_lifestyle_survey_2024.csv")
 print(df3.head())
 print(df3.columns)
 print(df3.info())
-#creating target variable
-def get_risk(row):
+
+# Creating a target variable (weakly supervised)
+def get_risk_ds3(row):
     if row["Self_Reported_Stress_Level"] >= 7 or row["Sleep_Hours_Per_Night"] < 5:
         return 2
     elif row["Self_Reported_Stress_Level"] >= 4:
@@ -274,87 +283,111 @@ def get_risk(row):
     else:
         return 0
 
-df3["risk_level"] = df3.apply(get_risk, axis=1)
-#dropping columns to prevent leakage
-df3.drop(columns=["Self_Reported_Stress_Level", "Sleep_Hours_Per_Night"], inplace=True)
+df3["risk_level"] = df3.apply(get_risk_ds3, axis=1)
 
-#handle missing columns
+# Drop target-definition columns to avoid leakage
+df3_model = df3.drop(columns=["Self_Reported_Stress_Level", "Sleep_Hours_Per_Night"])
 
-df3.fillna(df3.mean(numeric_only=True), inplace=True)
+X3 = df3_model.drop("risk_level", axis=1)
+y3 = df3_model["risk_level"]
 
-for col in df3.select_dtypes(include=["object", "string"]).columns:
-    df3[col] = df3[col].fillna(df3[col].mode()[0])
-
-#convert categorical binary features to binary if that makes sense
-df3["Meditation_Practice"] = df3["Meditation_Practice"].map({"Yes": 1, "No": 0})
-df3["Has_Chronic_Condition"] = df3["Has_Chronic_Condition"].map({"Yes": 1, "No": 0})
-#one hot encode the rest?
-df3 = pd.get_dummies(
-    df3,
-    columns=["Gender", "Occupation", "Exercise_Frequency", "Caffeine_Intake_Daily", "BMI_Category"],
-    drop_first=True
-)
-
-#define a and y
-X3 = df3.drop("risk_level", axis=1)
-y3 = df3["risk_level"]
-
-#check class distribution
 print(y3.value_counts(normalize=True))
 
-#train test split
+numeric_features = ["Age", "Daily_Screen_Time_Hours", "Social_Interactions_Per_Week"]
+categorical_features = [c for c in X3.columns if c not in numeric_features]
+
 X3_train, X3_test, y3_train, y3_test = train_test_split(
-    X3, y3, test_size=0.2, random_state=42
+    X3, y3, test_size=0.2, random_state=42, stratify=y3
 )
 
-#apply smote over here if needed
+numeric_transformer = Pipeline(
+    steps=[
+        ("imputer", SimpleImputer(strategy="median")),
+    ]
+)
 
-#scale
-scaler3 = StandardScaler()
+categorical_transformer = Pipeline(
+    steps=[
+        ("imputer", SimpleImputer(strategy="most_frequent")),
+        ("onehot", OneHotEncoder(handle_unknown="ignore")),
+    ]
+)
 
-X3_train = scaler3.fit_transform(X3_train)
-X3_test = scaler3.transform(X3_test)
+preprocess = ColumnTransformer(
+    transformers=[
+        ("num", numeric_transformer, numeric_features),
+        ("cat", categorical_transformer, categorical_features),
+    ]
+)
 
-#train
-lr.fit(X3_train, y3_train)
-y3_pred_lr = lr.predict(X3_test)
+rf_pipeline = Pipeline(
+    steps=[
+        ("preprocess", preprocess),
+        (
+            "rf",
+            RandomForestClassifier(
+                random_state=42,
+                class_weight="balanced",
+            ),
+        ),
+    ]
+)
 
-rf.fit(X3_train, y3_train)
-y3_pred_rf = rf.predict(X3_test)
-y3_proba_rf = rf.predict_proba(X3_test)
+param_distributions = {
+    "rf__n_estimators": [200, 400, 600, 800],
+    "rf__max_depth": [None, 5, 10, 15, 20, 30],
+    "rf__min_samples_split": [2, 5, 10],
+    "rf__min_samples_leaf": [1, 2, 4],
+    "rf__max_features": ["sqrt", "log2", 0.5, None],
+    "rf__bootstrap": [True, False],
+}
 
-#evaluate
-print("Logistic Regression Accuracy:", accuracy_score(y3_test, y3_pred_lr))
-print(classification_report(y3_test, y3_pred_lr))
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 
-print("Random Forest Accuracy:", accuracy_score(y3_test, y3_pred_rf))
-print(classification_report(y3_test, y3_pred_rf))
+search = RandomizedSearchCV(
+    rf_pipeline,
+    param_distributions=param_distributions,
+    n_iter=30,
+    scoring="f1_macro",
+    cv=cv,
+    n_jobs=-1,
+    random_state=42,
+    verbose=1,
+)
 
+search.fit(X3_train, y3_train)
+
+best_model = search.best_estimator_
+y3_pred = best_model.predict(X3_test)
+
+print("Tuned Random Forest best params:", search.best_params_)
+print("Tuned Random Forest best CV f1_macro:", search.best_score_)
+print("Tuned Random Forest Accuracy:", accuracy_score(y3_test, y3_pred))
+print(classification_report(y3_test, y3_pred, zero_division=0))
 
 os.makedirs("outputs/ds3", exist_ok=True)
 
-cm = confusion_matrix(y3_test, y3_pred_rf)
+cm = confusion_matrix(y3_test, y3_pred)
 ConfusionMatrixDisplay(cm).plot()
-plt.title("Dataset 3 - Confusion Matrix")
+plt.title("Dataset 3 - Confusion Matrix (Tuned RF)")
 plt.savefig("outputs/ds3/confusion_matrix.png")
 plt.close()
 
-fi = pd.Series(rf.feature_importances_, index=X3.columns).sort_values(ascending=False)
+try:
+    feature_names = best_model.named_steps["preprocess"].get_feature_names_out()
+    importances = best_model.named_steps["rf"].feature_importances_
+    fi = pd.Series(importances, index=feature_names).sort_values(ascending=False)
 
-plt.figure()
-fi.head(10).plot(kind="bar")
-plt.title("Dataset 3 - Feature Importance")
-plt.savefig("outputs/ds3/feature_importance.png")
-plt.close()
+    plt.figure()
+    fi.head(10).plot(kind="bar")
+    plt.title("Dataset 3 - Feature Importance (Tuned RF)")
+    plt.savefig("outputs/ds3/feature_importance.png")
+    plt.close()
 
-
-#feature importance
-feature_importance3 = pd.Series(rf.feature_importances_, index=X3.columns)
-feature_importance3 = feature_importance3.sort_values(ascending=False)
-
-print(feature_importance3.head(10))
+    print(fi.head(10))
+except Exception as e:
+    print("Could not compute feature importances for Dataset 3:", e)
 
 import joblib
-
-joblib.dump(rf, "models/model.pkl")
-joblib.dump(scaler3, "models/scaler.pkl")
+os.makedirs("models", exist_ok=True)
+joblib.dump(best_model, "models/model.pkl")

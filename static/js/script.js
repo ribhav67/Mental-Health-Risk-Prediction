@@ -37,9 +37,14 @@ async function handlePrediction(e) {
 
     // Get form values
     const age = parseFloat(document.getElementById('age').value);
+    const gender = document.getElementById('gender').value;
+    const occupation = document.getElementById('occupation').value;
     const screenTime = parseFloat(document.getElementById('screenTime').value);
+    const exerciseFrequency = document.getElementById('exerciseFrequency').value;
     const socialInteractions = parseFloat(document.getElementById('socialInteractions').value);
     const meditation = parseFloat(document.getElementById('meditation').value);
+    const caffeineIntake = document.getElementById('caffeineIntake').value;
+    const bmiCategory = document.getElementById('bmiCategory').value;
     const hasChronicCondition = document.getElementById('chronic').checked ? 1 : 0;
 
     // Validate inputs
@@ -60,9 +65,14 @@ async function handlePrediction(e) {
             },
             body: JSON.stringify({
                 Age: age,
+                Gender: gender,
+                Occupation: occupation,
                 Daily_Screen_Time_Hours: screenTime,
+                Exercise_Frequency: exerciseFrequency,
                 Social_Interactions_Per_Week: socialInteractions,
                 Meditation_Practice: meditation,
+                Caffeine_Intake_Daily: caffeineIntake,
+                BMI_Category: bmiCategory,
                 Has_Chronic_Condition: hasChronicCondition
             })
         });

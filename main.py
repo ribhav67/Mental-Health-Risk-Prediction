@@ -66,7 +66,7 @@ df["Physical_Activity"] = df["Physical_Activity"].map({
 df = pd.get_dummies(df, columns=["Gender", "Country", "Treatment", "Work_Status"], drop_first=True)
 
 #splitting features and targets
-X = df.drop(["risk_level", "Depression_Score", "Anxiety_Score", "Days_of_Treatment", "Treatment_Therapy", "Treatment_Medication"], axis=1)
+X = df.drop(["risk_level", "Days_of_Treatment", "Treatment_Therapy", "Treatment_Medication"], axis=1)
 print(X.columns)
 y = df["risk_level"]
 print(y.value_counts(normalize=True))

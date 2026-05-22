@@ -58,7 +58,7 @@ df["Physical_Activity"] = df["Physical_Activity"].map({
 df = pd.get_dummies(df, columns=["Gender", "Country", "Treatment", "Work_Status"], drop_first=True)
 
 #splitting features and targets
-X = df.drop(["risk_level", "Depression_Score", "Anxiety_Score", "Days_of_Treatment", "Treatment_Therapy", "Treatment_Medication"], axis=1)
+X = df.drop(["risk_level", "Days_of_Treatment", "Treatment_Therapy", "Treatment_Medication"], axis=1)
 print(X.columns)
 y = df["risk_level"]
 print(y.value_counts(normalize=True))
@@ -276,7 +276,6 @@ def get_risk(row):
 
 df3["risk_level"] = df3.apply(get_risk, axis=1)
 #dropping columns to prevent leakage
-df3.drop(columns=["Self_Reported_Stress_Level", "Sleep_Hours_Per_Night"], inplace=True)
 
 #handle missing columns
 

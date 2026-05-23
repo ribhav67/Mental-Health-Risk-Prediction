@@ -22,7 +22,7 @@ pipeline {
         stage('OWASP Dependency Check') {
             steps {
                 dependencyCheck additionalArguments: '--scan .',
-                odcInstallation: 'OWASP'
+                odcInstallation: 'OWASP',
                 stopBuild: false
             }
         }

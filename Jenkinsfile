@@ -21,7 +21,10 @@ pipeline {
 
         stage('OWASP Dependency Check') {
             steps {
-                bat 'dependency-check.bat --scan . --format HTML --out .'
+                script {
+                    def odcHome = tool 'OWASP'
+                    bat "${odcHome}\\bin\\dependency-check.bat --scan . --format HTML --out ."
+                }
             }
         }
 

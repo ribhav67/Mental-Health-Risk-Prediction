@@ -6,12 +6,7 @@ pipeline {
     }
 
     stages {
-        stage('Git Checkout') {
-            steps {
-                git branch: 'experimental-branch',
-                url: 'git@github.com:ribhav67/Mental-Health-Risk-Prediction.git'
-            }
-        }
+        
 
         stage('SonarQube Analysis') {
             steps {

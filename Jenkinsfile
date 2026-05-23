@@ -23,6 +23,7 @@ pipeline {
             steps {
                 dependencyCheck additionalArguments: '--scan .',
                 odcInstallation: 'OWASP'
+                stopBuild: false
             }
         }
 

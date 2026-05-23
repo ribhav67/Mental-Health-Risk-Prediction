@@ -21,9 +21,7 @@ pipeline {
 
         stage('OWASP Dependency Check') {
             steps {
-                dependencyCheck additionalArguments: '--scan .',
-                odcInstallation: 'OWASP',
-                stopBuild: false
+                bat 'dependency-check.bat --scan . --format HTML --out .'
             }
         }
 

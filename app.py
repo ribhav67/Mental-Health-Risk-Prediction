@@ -691,12 +691,16 @@ def predict():
         if age > 50 or age < 18:
             risk_score += 1
 
+
+# Normalizing age ranges to be more practical for a real world application
         if risk_score >= 5:
             risk_level = 2
         elif risk_score >= 2:
             risk_level = 1
         else:
             risk_level = 0
+
+        
 
         return jsonify({"risk_level": int(risk_level)}), 200
     except Exception as e:
@@ -709,3 +713,5 @@ if __name__ == "__main__":
 
 # this is a random comment
 # i like icecreams
+#hello ??????
+

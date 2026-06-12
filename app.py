@@ -18,6 +18,7 @@ except:
 def home():
     """Render the main dashboard"""
     return render_template('index.html')
+# Jenkins trigger test
 
 @app.route("/predict", methods=["POST"])
 def predict():

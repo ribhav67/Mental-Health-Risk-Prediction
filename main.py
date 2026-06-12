@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 from sklearn.metrics import roc_curve, auc, RocCurveDisplay
 from sklearn.metrics import precision_recall_curve
+from sklearn.preprocessing import label_binarize
 import os
 
 # testing feature branch
@@ -22,6 +23,9 @@ df = pd.read_csv("data/Global Mental Health Dataset 2025.csv")
 print(df.head())
 print(df.columns)
 #adding the risk level column
+
+#diff testing
+
 def get_risk(row):
     if row["Depression_Score"] >= 15 or row["Anxiety_Score"] >= 15:
         return 2
@@ -132,6 +136,30 @@ feature_importance = feature_importance.sort_values(ascending=False)
 
 print("\nTop Features:")
 print(feature_importance.head(10))
+
+# ===== ONE-VS-REST ROC CURVES =====
+y_test_bin = label_binarize(y_test, classes=[0, 1, 2])
+y_score = rf.predict_proba(X_test)
+
+plt.figure(figsize=(10, 8))
+colors = ['blue', 'red', 'green']
+class_names = ['Low Risk (0)', 'Medium Risk (1)', 'High Risk (2)']
+
+for i in range(3):
+    fpr, tpr, _ = roc_curve(y_test_bin[:, i], y_score[:, i])
+    roc_auc = auc(fpr, tpr)
+    plt.plot(fpr, tpr, color=colors[i], lw=2, label=f'{class_names[i]} AUC = {roc_auc:.2f}')
+
+plt.plot([0, 1], [0, 1], 'k--', lw=2, label='Random Classifier')
+plt.xlim([0.0, 1.0])
+plt.ylim([0.0, 1.05])
+plt.xlabel('False Positive Rate')
+plt.ylabel('True Positive Rate')
+plt.title('Dataset 1 - One-vs-Rest ROC Curves')
+plt.legend(loc="lower right")
+plt.savefig('outputs/ds1/roc_curve_multiclass.png')
+plt.close()
+print("One-vs-Rest ROC Curve saved for Dataset 1")
 
 print("\n===== DATASET 2 =====\n")
 #load new dataset
@@ -353,6 +381,30 @@ feature_importance3 = pd.Series(rf.feature_importances_, index=X3.columns)
 feature_importance3 = feature_importance3.sort_values(ascending=False)
 
 print(feature_importance3.head(10))
+
+# ===== ONE-VS-REST ROC CURVES =====
+y3_test_bin = label_binarize(y3_test, classes=[0, 1, 2])
+y3_score = rf.predict_proba(X3_test)
+
+plt.figure(figsize=(10, 8))
+colors = ['blue', 'red', 'green']
+class_names = ['Low Risk (0)', 'Medium Risk (1)', 'High Risk (2)']
+
+for i in range(3):
+    fpr, tpr, _ = roc_curve(y3_test_bin[:, i], y3_score[:, i])
+    roc_auc = auc(fpr, tpr)
+    plt.plot(fpr, tpr, color=colors[i], lw=2, label=f'{class_names[i]} AUC = {roc_auc:.2f}')
+
+plt.plot([0, 1], [0, 1], 'k--', lw=2, label='Random Classifier')
+plt.xlim([0.0, 1.0])
+plt.ylim([0.0, 1.05])
+plt.xlabel('False Positive Rate')
+plt.ylabel('True Positive Rate')
+plt.title('Dataset 3 - One-vs-Rest ROC Curves')
+plt.legend(loc="lower right")
+plt.savefig('outputs/ds3/roc_curve_multiclass.png')
+plt.close()
+print("One-vs-Rest ROC Curve saved for Dataset 3")
 
 import joblib
 
